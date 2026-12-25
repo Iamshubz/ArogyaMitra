@@ -3,7 +3,19 @@ from __future__ import annotations
 from datetime import date, datetime
 from typing import Optional
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, String, Text, Boolean, Index, func
+from sqlalchemy import (
+    Boolean,
+    Date,
+    DateTime,
+    Float,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db.session import Base
@@ -59,6 +71,11 @@ class PatientProfile(Base):
     date_of_birth: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
     gender: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     address: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    blood_group: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    allergies: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    chronic_conditions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    emergency_contact_name: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    emergency_contact_phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
 
     user: Mapped[User] = relationship(back_populates="patient_profile")
 
@@ -73,13 +90,21 @@ class HealthcareWorkerProfile(Base):
     designation: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
     address: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
     is_approved: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_doctor: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    approval_status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)
+    rejection_reason: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    license_number: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    experience_years: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    bio: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
 
     user: Mapped[User] = relationship(back_populates="worker_profile")
 
 
 class PatientAccessGrant(Base):
     __tablename__ = "patient_access_grants"
-    __table_args__ = (Index("ix_patient_access_worker_patient", "worker_id", "patient_id"),)
+    __table_args__ = (
+        Index("ix_patient_access_worker_patient", "worker_id", "patient_id"),
+    )
 
     id: Mapped[int] = mapped_column(primary_key=True)
     worker_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
@@ -102,6 +127,15 @@ class MedicalDocument(Base):
     content_type: Mapped[str] = mapped_column(String(100), nullable=False)
     file_size: Mapped[int] = mapped_column(Integer, nullable=False)
     document_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    processing_status: Mapped[str] = mapped_column(String(30), default="uploaded", nullable=False)
+    extracted_text: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    structured_data_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    simplified_explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    translated_explanation: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    target_language: Mapped[Optional[str]] = mapped_column(String(10), nullable=True)
+    processing_error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    reviewed_by_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id"), nullable=True)
+    reviewed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -117,6 +151,13 @@ class Prescription(Base):
     instructions: Mapped[str] = mapped_column(Text, nullable=False)
     prescription_date: Mapped[date] = mapped_column(Date, nullable=False)
     document_id: Mapped[Optional[int]] = mapped_column(ForeignKey("medical_documents.id"), nullable=True)
+    frequency: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    duration: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    timing: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    clinician_name: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    follow_up_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    warnings: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    verified_by_user: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
@@ -145,6 +186,20 @@ class DischargeSummary(Base):
     facility_name: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
 
 
+class MedicalHistoryEntry(Base):
+    __tablename__ = "medical_history_entries"
+    __table_args__ = (Index("ix_medical_history_patient_date", "patient_id", "recorded_date"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    created_by_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    category: Mapped[str] = mapped_column(String(50), nullable=False)  # allergy | condition | surgery | immunization | consultation | note
+    title: Mapped[str] = mapped_column(String(200), nullable=False)
+    details: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    recorded_date: Mapped[date] = mapped_column(Date, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class HealthcareContent(Base):
     __tablename__ = "healthcare_contents"
     __table_args__ = (Index("ix_healthcare_contents_language_category", "language_code", "category"),)
@@ -157,6 +212,12 @@ class HealthcareContent(Base):
     body: Mapped[str] = mapped_column(Text, nullable=False)
     author_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
     publication_date: Mapped[date] = mapped_column(Date, nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="published", nullable=False)
+    source_name: Mapped[Optional[str]] = mapped_column(String(200), nullable=True)
+    source_url: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    translation_status: Mapped[str] = mapped_column(String(20), default="human", nullable=False)
+    reviewed_by: Mapped[Optional[str]] = mapped_column(String(160), nullable=True)
+    is_symptom_guide: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -204,6 +265,32 @@ class AIProcessingLog(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
 
+class AIConversation(Base):
+    __tablename__ = "ai_conversations"
+    __table_args__ = (Index("ix_ai_conversations_user", "user_id", "updated_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    title: Mapped[str] = mapped_column(String(200), default="New conversation", nullable=False)
+    language_code: Mapped[str] = mapped_column(String(10), default="en", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class AIMessage(Base):
+    __tablename__ = "ai_messages"
+    __table_args__ = (Index("ix_ai_messages_conversation", "conversation_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    conversation_id: Mapped[int] = mapped_column(ForeignKey("ai_conversations.id", ondelete="CASCADE"), nullable=False)
+    role: Mapped[str] = mapped_column(String(20), nullable=False)  # user | assistant
+    content: Mapped[str] = mapped_column(Text, nullable=False)
+    sources_json: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    urgent_flag: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    provider: Mapped[Optional[str]] = mapped_column(String(40), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class MedicationReminder(Base):
     __tablename__ = "medication_reminders"
     __table_args__ = (Index("ix_medication_reminders_patient_schedule", "patient_id", "scheduled_at"),)
@@ -217,8 +304,85 @@ class MedicationReminder(Base):
     scheduled_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     end_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     status: Mapped[str] = mapped_column(String(20), default="scheduled", nullable=False)
-    delivery_status: Mapped[str] = mapped_column(String(20), default="not_sent", nullable=False)
+    delivery_status: Mapped[str] = mapped_column(String(30), default="scheduled", nullable=False)
     taken_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    repeat_days: Mapped[str] = mapped_column(String(60), default="daily", nullable=False)
+    timezone: Mapped[str] = mapped_column(String(60), default="Asia/Kolkata", nullable=False)
+    caregiver_consent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    caregiver_phone: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
+    prescription_id: Mapped[Optional[int]] = mapped_column(ForeignKey("prescriptions.id"), nullable=True)
+    notification_attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    last_notification_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
+
+
+class DoseLog(Base):
+    __tablename__ = "dose_logs"
+    __table_args__ = (
+        UniqueConstraint("reminder_id", "scheduled_for", name="uq_dose_log_reminder_scheduled"),
+        Index("ix_dose_logs_patient_date", "patient_id", "scheduled_for"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    reminder_id: Mapped[int] = mapped_column(ForeignKey("medication_reminders.id", ondelete="CASCADE"), nullable=False)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    scheduled_for: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), nullable=False)  # taken | skipped | missed
+    notes: Mapped[Optional[str]] = mapped_column(String(300), nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class NotificationLog(Base):
+    __tablename__ = "notification_logs"
+    __table_args__ = (Index("ix_notification_logs_user", "user_id", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    reminder_id: Mapped[Optional[int]] = mapped_column(ForeignKey("medication_reminders.id", ondelete="SET NULL"), nullable=True)
+    channel: Mapped[str] = mapped_column(String(30), nullable=False)  # in_app | web_push | sms
+    status: Mapped[str] = mapped_column(String(30), nullable=False)  # scheduled | attempted | accepted | confirmed | failed | unconfigured
+    detail: Mapped[Optional[str]] = mapped_column(String(400), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class DoctorAvailabilitySlot(Base):
+    __tablename__ = "doctor_availability_slots"
+    __table_args__ = (
+        UniqueConstraint("doctor_id", "slot_date", "start_time", name="uq_doctor_slot_time"),
+        Index("ix_doctor_slots_date", "doctor_id", "slot_date"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    slot_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[str] = mapped_column(String(10), nullable=False)  # HH:MM
+    end_time: Mapped[str] = mapped_column(String(10), nullable=False)  # HH:MM
+    duration_minutes: Mapped[int] = mapped_column(Integer, default=30, nullable=False)
+    is_booked: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Appointment(Base):
+    __tablename__ = "appointments"
+    __table_args__ = (
+        Index("ix_appointments_patient_status", "patient_id", "status"),
+        Index("ix_appointments_doctor_status", "doctor_id", "status"),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    patient_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    doctor_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    slot_id: Mapped[Optional[int]] = mapped_column(ForeignKey("doctor_availability_slots.id"), nullable=True)
+    appointment_date: Mapped[date] = mapped_column(Date, nullable=False)
+    start_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    end_time: Mapped[str] = mapped_column(String(10), nullable=False)
+    status: Mapped[str] = mapped_column(String(20), default="pending", nullable=False)  # pending | confirmed | declined | cancelled | completed
+    reason: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    doctor_notes: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    follow_up_date: Mapped[Optional[date]] = mapped_column(Date, nullable=True)
+    follow_up_instructions: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now())
 
@@ -243,6 +407,19 @@ class EmergencyContact(Base):
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
+class PersonalEmergencyContact(Base):
+    __tablename__ = "personal_emergency_contacts"
+    __table_args__ = (Index("ix_personal_emergency_user", "user_id"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), nullable=False)
+    name: Mapped[str] = mapped_column(String(120), nullable=False)
+    relationship: Mapped[Optional[str]] = mapped_column(String(80), nullable=True)
+    phone_number: Mapped[str] = mapped_column(String(30), nullable=False)
+    is_primary: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
 class HealthcareFacility(Base):
     __tablename__ = "healthcare_facilities"
     __table_args__ = (Index("ix_healthcare_facilities_region", "region"),)
@@ -253,6 +430,10 @@ class HealthcareFacility(Base):
     phone_number: Mapped[Optional[str]] = mapped_column(String(30), nullable=True)
     address: Mapped[str] = mapped_column(String(300), nullable=False)
     region: Mapped[Optional[str]] = mapped_column(String(120), nullable=True)
+    latitude: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    longitude: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    services: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    emergency_available: Mapped[Optional[bool]] = mapped_column(Boolean, nullable=True)
     is_verified: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 
@@ -268,3 +449,26 @@ class FollowUpRecord(Base):
     status: Mapped[str] = mapped_column(String(20), default="scheduled", nullable=False)
     completed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class AuditLog(Base):
+    __tablename__ = "audit_logs"
+    __table_args__ = (Index("ix_audit_logs_created_at", "created_at"),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    actor_id: Mapped[Optional[int]] = mapped_column(ForeignKey("users.id", ondelete="SET NULL"), nullable=True)
+    action: Mapped[str] = mapped_column(String(80), nullable=False)
+    entity_type: Mapped[str] = mapped_column(String(60), nullable=False)
+    entity_id: Mapped[Optional[int]] = mapped_column(Integer, nullable=True)
+    details: Mapped[Optional[str]] = mapped_column(String(500), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class RevokedToken(Base):
+    __tablename__ = "revoked_tokens"
+    __table_args__ = (Index("ix_revoked_tokens_jti", "jti", unique=True),)
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    jti: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

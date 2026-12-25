@@ -1,0 +1,25 @@
+# ArogyaMitra — Final Submission Checklist
+
+- [x] Existing repository audited (`docs/PROJECT_AUDIT.md`)
+- [x] Non-destructive checkpoint recorded (commit `9421b34`)
+- [x] All 4 portals implemented (Patient, Doctor, Healthcare Worker, Admin)
+- [x] Server-side RBAC, staff approval gates, IDOR protection, and logout token revocation
+- [x] Private document storage (Supabase + local `private_uploads/` fallback)
+- [x] Document processing pipeline (upload → extract → review → translate/simplify → verify)
+- [x] 12 Indian language options with EN/HI/MR UI & starter guides (10 symptom + 11 general)
+- [x] Multi-turn AI Assistant with RAG over published guides & emergency triage
+- [x] Voice Assistant interface with states & playback speed control
+- [x] Medication reminders, duplicate-proof dose logs & honest notification status
+- [x] Doctor slots & conflict-free appointment booking with slot release on cancel
+- [x] Healthcare facility finder with optional OpenStreetMap integration & DB fallback
+- [x] Emergency assistance (112/108/102 + personal contacts CRUD + first aid)
+- [x] Admin analytics dashboard with real DB metrics & SVG charts + monitoring + audit logs
+- [x] Responsive desktop + mobile bottom navigation + PWA manifest & shell-only service worker
+- [x] Alembic migrations `0001` → `0007` tested cleanly
+- [x] Idempotent demo seed script verified (`backend/scripts/seed_demo.py`)
+- [x] 19/19 backend pytest tests passing
+- [x] Frontend `tsc -b && vite build` passing cleanly
+- [x] Dockerfiles, `nginx.conf`, and `docker-compose.yml` created
+- [x] Documentation suite complete in `docs/` (14 files with Mermaid diagrams)
+- [x] Secrets excluded from Git (`.gitignore` updated)
+- [ ] External live checks (pending user environment): Supabase Postgres connection, live OpenAI/Gemini test, Docker build/run, Playwright screenshots, Twilio/VAPID handset delivery

@@ -23,12 +23,12 @@ def upgrade() -> None:
         ("healthcare_contents", "created_at"),
         ("healthcare_contents", "updated_at"),
     ):
-        op.alter_column(
-            table,
-            column,
-            existing_type=sa.DateTime(timezone=True),
-            nullable=False,
-        )
+        with op.batch_alter_table(table) as batch:
+            batch.alter_column(
+                column,
+                existing_type=sa.DateTime(timezone=True),
+                nullable=False,
+            )
 
 
 def downgrade() -> None:
@@ -41,9 +41,9 @@ def downgrade() -> None:
         ("users", "updated_at"),
         ("users", "created_at"),
     ):
-        op.alter_column(
-            table,
-            column,
-            existing_type=sa.DateTime(timezone=True),
-            nullable=True,
-        )
+        with op.batch_alter_table(table) as batch:
+            batch.alter_column(
+                column,
+                existing_type=sa.DateTime(timezone=True),
+                nullable=True,
+            )

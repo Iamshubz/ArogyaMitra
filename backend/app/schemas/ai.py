@@ -4,8 +4,9 @@ from typing import Dict, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-
-LanguageCode = Literal["en", "hi", "mr"]
+LanguageCode = Literal[
+    "en", "hi", "mr", "bn", "gu", "ta", "te", "kn", "ml", "pa", "ur", "or"
+]
 
 
 class TextProcessingRequest(BaseModel):
@@ -20,6 +21,8 @@ class TranslationResponse(BaseModel):
     target_language: str
     original_text: str
     translated_text: str
+    provider: str = "local_glossary_fallback"
+    verification_warnings: list[str] = Field(default_factory=list)
     review_required: bool = True
     disclaimer: str
 
@@ -28,6 +31,7 @@ class SimplificationResponse(BaseModel):
     original_text: str
     simplified_text: str
     target_language: str
+    provider: str = "local_glossary_fallback"
     disclaimer: str
 
 
@@ -71,10 +75,16 @@ class RecommendationResponse(BaseModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=12000)
     language: LanguageCode = "en"
+    conversation_id: Optional[int] = None
+    consent_acknowledged: bool = True
 
 
 class ChatResponse(BaseModel):
     answer: str
+    conversation_id: Optional[int] = None
+    urgent_flag: bool = False
+    provider: str = "external"
+    sources: list[dict[str, str]] = Field(default_factory=list)
     disclaimer: str
 
 

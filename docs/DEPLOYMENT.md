@@ -69,6 +69,10 @@ Then verify:
 - Private document downloads remain authorization-protected.
 - Browser speech fallback works where speech APIs are unavailable.
 - Reminder delivery is not reported as successful without provider confirmation.
+- AI text translation is currently supported for English, Hindi, and Marathi;
+  verify configured provider availability before enabling production AI features.
+- Test the mobile navigation strip and keyboard focus states at narrow viewport
+  widths before release.
 
 ## Operations
 
@@ -77,3 +81,12 @@ Then verify:
 - Back up PostgreSQL and define retention/deletion policies before real patient
   data is used.
 - Keep health content medically reviewed and track its source/review status.
+
+## Known limitations
+
+- Browser speech recognition and speech synthesis depend on browser support and
+  permissions; typed input remains the fallback.
+- AI responses are informational and must not be presented as diagnoses,
+  prescriptions, or emergency triage.
+- Production document storage requires a configured private Supabase bucket;
+  uploads and downloads intentionally fail explicitly when storage is absent.

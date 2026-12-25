@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from app.api.auth import get_user_response
 from app.api.dependencies import get_current_user
+from app.core.audit import record_audit_log
 from app.db.dependencies import get_db
 from app.db.models import HealthcareWorkerProfile, LanguagePreference, PatientProfile, User
 from app.schemas.auth import ProfileUpdateRequest, UserResponse
@@ -35,17 +36,31 @@ def update_profile(
     if current_user.role == "patient":
         if current_user.patient_profile is None:
             current_user.patient_profile = PatientProfile()
-        current_user.patient_profile.age = payload.age
-        current_user.patient_profile.date_of_birth = payload.date_of_birth
-        current_user.patient_profile.gender = payload.gender
-        current_user.patient_profile.address = payload.address
+        p = current_user.patient_profile
+        p.age = payload.age
+        p.date_of_birth = payload.date_of_birth
+        p.gender = payload.gender
+        p.address = payload.address
+        p.blood_group = payload.blood_group
+        p.allergies = payload.allergies
+        p.chronic_conditions = payload.chronic_conditions
+        p.emergency_contact_name = payload.emergency_contact_name
+        p.emergency_contact_phone = payload.emergency_contact_phone
     elif current_user.role == "healthcare_worker":
         if current_user.worker_profile is None:
             current_user.worker_profile = HealthcareWorkerProfile()
-        current_user.worker_profile.facility_name = payload.facility_name
-        current_user.worker_profile.specialization = payload.specialization
-        current_user.worker_profile.designation = payload.designation
-        current_user.worker_profile.address = payload.address
+        w = current_user.worker_profile
+        w.facility_name = payload.facility_name
+        w.specialization = payload.specialization
+        w.designation = payload.designation
+        w.address = payload.address
+        if payload.license_number is not None:
+            w.license_number = payload.license_number
+        if payload.experience_years is not None:
+            w.experience_years = payload.experience_years
+        if payload.bio is not None:
+            w.bio = payload.bio
+    record_audit_log(db, current_user.id, "profile.updated", "user", current_user.id)
     db.commit()
     refreshed = db.scalar(
         select(User)

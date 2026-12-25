@@ -3,7 +3,13 @@ __pycache__/
 *.py[cod]
 .venv/
 .env
+.env.local
 .pytest_cache/
+
+# Local data & private medical uploads
+*.db
+private_uploads/
+backend/private_uploads/
 
 # Node
 node_modules/

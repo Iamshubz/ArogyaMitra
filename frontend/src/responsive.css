@@ -1,0 +1,96 @@
+:focus-visible {
+  outline: 3px solid #6b5dd3;
+  outline-offset: 2px;
+}
+
+.service-actions {
+  flex-wrap: wrap;
+}
+
+.service-row > span:first-child,
+.article-row {
+  min-width: 0;
+}
+
+.service-row button,
+.service-row a,
+.service-actions button {
+  min-height: 36px;
+}
+
+.success-message small,
+.warning-message small {
+  display: block;
+  line-height: 1.5;
+}
+
+@media (max-width: 700px) {
+  .sidebar {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  .sidebar-brand {
+    display: flex;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    gap: 6px;
+    overflow-x: auto;
+    padding: 2px 0 4px;
+    scrollbar-width: thin;
+  }
+
+  .sidebar-nav button {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 9px 12px;
+    white-space: nowrap;
+    font-size: 12px;
+  }
+
+  .sidebar-nav button span {
+    display: none;
+  }
+
+  .sidebar-divider,
+  .secondary-nav,
+  .help-card,
+  .sidebar-logout {
+    display: none;
+  }
+
+  .profile-card {
+    padding: 17px;
+  }
+
+  .service-row {
+    align-items: flex-start;
+    flex-wrap: wrap;
+  }
+
+  .service-row .service-actions {
+    width: 100%;
+  }
+
+  .service-form .primary-button,
+  .service-form .outline-button {
+    width: 100%;
+  }
+
+  footer {
+    padding-bottom: 90px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
